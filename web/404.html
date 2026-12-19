@@ -42,7 +42,19 @@
   <div class="card">
     <h1>QuantPulse</h1>
     <p>That page could not be found. Return to the live trading analysis terminal.</p>
-    <a href="/">Open Terminal</a>
+    <a id="homeLink" href="./">Open Terminal</a>
   </div>
+  <script>
+    (function () {
+      var link = document.getElementById("homeLink");
+      if (!link) return;
+      if (window.location.hostname.endsWith("github.io")) {
+        var parts = window.location.pathname.split("/").filter(Boolean);
+        link.setAttribute("href", parts.length > 0 ? "/" + parts[0] + "/" : "/");
+      } else {
+        link.setAttribute("href", "/");
+      }
+    })();
+  </script>
 </body>
 </html>

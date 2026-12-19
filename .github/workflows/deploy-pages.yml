@@ -1,0 +1,71 @@
+name: Deploy QuantPulse Web to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "web/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify web bundle & inline JavaScript
+        run: |
+          node -e '
+            const fs = require("fs");
+            const vm = require("vm");
+            const manifest = JSON.parse(fs.readFileSync("web/manifest.webmanifest", "utf8"));
+            if (!manifest.name) throw new Error("Missing manifest name");
+            const html = fs.readFileSync("web/index.html", "utf8");
+            const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)];
+            if (scripts.length === 0) throw new Error("No inline script found");
+            for (const [idx, match] of scripts.entries()) {
+              if (match[1].trim()) {
+                new vm.Script(match[1], { filename: `web/index.html#script${idx}` });
+              }
+            }
+            console.log(`Verified manifest and ${scripts.length} script block(s).`);
+          '
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload web artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
