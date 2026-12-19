@@ -1,0 +1,19 @@
+{
+  "name": "QuantPulse — ICT / SMC Terminal",
+  "short_name": "QuantPulse",
+  "description": "Quantitative trading analysis website with live candlesticks, ICT/SMC overlays, Price Action + Trendline signals, Europe/Warsaw trading sessions, and No-Trade Zone detection.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#080c14",
+  "theme_color": "#080c14",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23080c14'/%3E%3Crect x='14' y='14' width='164' height='164' rx='28' fill='%230e1525' stroke='%2322d3ee' stroke-width='4'/%3E%3Cline x1='64' y1='42' x2='64' y2='148' stroke='%23ef4444' stroke-width='6' stroke-linecap='round'/%3E%3Crect x='50' y='72' width='28' height='52' rx='4' fill='%23ef4444'/%3E%3Cline x1='128' y1='34' x2='128' y2='146' stroke='%2310b981' stroke-width='6' stroke-linecap='round'/%3E%3Crect x='114' y='54' width='28' height='62' rx='4' fill='%2310b981'/%3E%3Cpath d='M36 134 L88 106 L156 58' fill='none' stroke='%2322d3ee' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "QuantPulse",
+  "description": "Multi-market quantitative AI trading analysis and signal generation terminal for Forex, Crypto, Stocks, Metals, and Indices.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

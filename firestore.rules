@@ -1,0 +1,273 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidServerTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.backendUrl is string && data.backendUrl.size() <= 500 &&
+             data.preferPythonBackend is bool &&
+             data.accountBalance is number && data.accountBalance >= 0 && data.accountBalance <= 1000000000 &&
+             data.riskPerTradePct is number && data.riskPerTradePct >= 0 && data.riskPerTradePct <= 100 &&
+             data.maxDailyRiskPct is number && data.maxDailyRiskPct >= 0 && data.maxDailyRiskPct <= 100 &&
+             data.maxDrawdownPct is number && data.maxDrawdownPct >= 0 && data.maxDrawdownPct <= 100 &&
+             data.minRiskRewardRatio is number && data.minRiskRewardRatio >= 0.5 && data.minRiskRewardRatio <= 20 &&
+             data.minIndicatorAgreement is int && data.minIndicatorAgreement >= 1 && data.minIndicatorAgreement <= 20 &&
+             data.maxStalenessSeconds is int && data.maxStalenessSeconds >= 10 && data.maxStalenessSeconds <= 604800 &&
+             data.requireMtfConfirmation is bool &&
+             data.notificationsEnabled is bool &&
+             data.preNewsRestrictionMinutes is int && data.preNewsRestrictionMinutes >= 0 && data.preNewsRestrictionMinutes <= 240 &&
+             data.postNewsRestrictionMinutes is int && data.postNewsRestrictionMinutes >= 0 && data.postNewsRestrictionMinutes <= 240 &&
+             data.asianStartUtcHour is int && data.asianStartUtcHour >= 0 && data.asianStartUtcHour <= 23 &&
+             data.asianEndUtcHour is int && data.asianEndUtcHour >= 0 && data.asianEndUtcHour <= 23 &&
+             data.londonStartUtcHour is int && data.londonStartUtcHour >= 0 && data.londonStartUtcHour <= 23 &&
+             data.londonEndUtcHour is int && data.londonEndUtcHour >= 0 && data.londonEndUtcHour <= 23 &&
+             data.nyStartUtcHour is int && data.nyStartUtcHour >= 0 && data.nyStartUtcHour <= 23 &&
+             data.nyEndUtcHour is int && data.nyEndUtcHour >= 0 && data.nyEndUtcHour <= 23 &&
+             data.pivotLength is int && data.pivotLength >= 2 && data.pivotLength <= 50 &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidWatchlistItem(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+             data.addedAtMillis is int && data.addedAtMillis >= 0 &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidSignalRecord(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+             data.assetName is string && data.assetName.size() <= 120 &&
+             data.marketType is string && data.marketType.size() <= 40 &&
+             data.action in ['BUY', 'SELL', 'HOLD'] &&
+             data.timeframe is string && data.timeframe.size() >= 1 && data.timeframe.size() <= 16 &&
+             data.entryPrice is number && data.entryPrice >= 0 &&
+             data.stopLoss is number && data.stopLoss >= 0 &&
+             data.takeProfit is number && data.takeProfit >= 0 &&
+             data.riskRewardRatio is number && data.riskRewardRatio >= 0 && data.riskRewardRatio <= 100 &&
+             data.calibratedConfidence is number && data.calibratedConfidence >= 0 && data.calibratedConfidence <= 1 &&
+             data.rawEnsembleScore is number && data.rawEnsembleScore >= -100 && data.rawEnsembleScore <= 100 &&
+             data.trendDirection is string && data.trendDirection.size() <= 40 &&
+             data.regime is string && data.regime.size() <= 60 &&
+             data.supportingIndicatorsSummary is string && data.supportingIndicatorsSummary.size() <= 2000 &&
+             data.rationale is string && data.rationale.size() <= 4000 &&
+             data.engineOrigin is string && data.engineOrigin.size() <= 80 &&
+             data.dataStatus is string && data.dataStatus.size() <= 80 &&
+             data.generatedAtMillis is int && data.generatedAtMillis >= 0 &&
+             data.expiresAtMillis is int && data.expiresAtMillis >= 0 &&
+             data.outcomeStatus in ['OPEN', 'HIT_TP', 'HIT_SL', 'INVALIDATED', 'EXPIRED', 'WIN', 'LOSS', 'BREAKEVEN'] &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidAlertNotification(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.message is string && data.message.size() <= 2000 &&
+             data.severity in ['INFO', 'SIGNAL', 'WARNING', 'EMERGENCY'] &&
+             data.symbol is string && data.symbol.size() <= 32 &&
+             data.createdAtMillis is int && data.createdAtMillis >= 0 &&
+             data.read is bool &&
+             isValidServerTimestamp(data.createdAt) &&
+             isValidServerTimestamp(data.updatedAt);
+    }
+
+    // --- Owner-Only User Profile (contains optional PII email) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Terminal Settings Subcollection ---
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'backendUrl', 'preferPythonBackend', 'accountBalance',
+                           'riskPerTradePct', 'maxDailyRiskPct', 'maxDrawdownPct',
+                           'minRiskRewardRatio', 'minIndicatorAgreement', 'maxStalenessSeconds',
+                           'requireMtfConfirmation', 'notificationsEnabled',
+                           'preNewsRestrictionMinutes', 'postNewsRestrictionMinutes',
+                           'asianStartUtcHour', 'asianEndUtcHour', 'londonStartUtcHour',
+                           'londonEndUtcHour', 'nyStartUtcHour', 'nyEndUtcHour', 'pivotLength',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'backendUrl', 'preferPythonBackend', 'accountBalance',
+                           'riskPerTradePct', 'maxDailyRiskPct', 'maxDrawdownPct',
+                           'minRiskRewardRatio', 'minIndicatorAgreement', 'maxStalenessSeconds',
+                           'requireMtfConfirmation', 'notificationsEnabled',
+                           'preNewsRestrictionMinutes', 'postNewsRestrictionMinutes',
+                           'asianStartUtcHour', 'asianEndUtcHour', 'londonStartUtcHour',
+                           'londonEndUtcHour', 'nyStartUtcHour', 'nyEndUtcHour', 'pivotLength',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidUserSettings(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(settingId) &&
+                         isValidUserSettings(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'backendUrl', 'preferPythonBackend', 'accountBalance',
+                           'riskPerTradePct', 'maxDailyRiskPct', 'maxDrawdownPct',
+                           'minRiskRewardRatio', 'minIndicatorAgreement', 'maxStalenessSeconds',
+                           'requireMtfConfirmation', 'notificationsEnabled',
+                           'preNewsRestrictionMinutes', 'postNewsRestrictionMinutes',
+                           'asianStartUtcHour', 'asianEndUtcHour', 'londonStartUtcHour',
+                           'londonEndUtcHour', 'nyStartUtcHour', 'nyEndUtcHour', 'pivotLength',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+
+      // --- Watchlist Subcollection ---
+      match /watchlist/{symbolDocId} {
+        allow get: if isOwner(userId) && isValidId(symbolDocId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(symbolDocId) &&
+                         incoming().keys().hasAll(['userId', 'symbol', 'addedAtMillis', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'symbol', 'addedAtMillis', 'createdAt', 'updatedAt']) &&
+                         isValidWatchlistItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(symbolDocId) &&
+                         isValidWatchlistItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['symbol', 'addedAtMillis', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(symbolDocId);
+      }
+
+      // --- Signal History Subcollection ---
+      match /signals/{signalId} {
+        allow get: if isOwner(userId) && isValidId(signalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(signalId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'symbol', 'assetName', 'marketType', 'action', 'timeframe',
+                           'entryPrice', 'stopLoss', 'takeProfit', 'riskRewardRatio',
+                           'calibratedConfidence', 'rawEnsembleScore', 'trendDirection', 'regime',
+                           'supportingIndicatorsSummary', 'rationale', 'engineOrigin', 'dataStatus',
+                           'generatedAtMillis', 'expiresAtMillis', 'outcomeStatus',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'symbol', 'assetName', 'marketType', 'action', 'timeframe',
+                           'entryPrice', 'stopLoss', 'takeProfit', 'riskRewardRatio',
+                           'calibratedConfidence', 'rawEnsembleScore', 'trendDirection', 'regime',
+                           'supportingIndicatorsSummary', 'rationale', 'engineOrigin', 'dataStatus',
+                           'generatedAtMillis', 'expiresAtMillis', 'outcomeStatus',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSignalRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(signalId) &&
+                         isValidSignalRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['outcomeStatus', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(signalId);
+      }
+
+      // --- Alert Notifications Subcollection ---
+      match /alerts/{alertId} {
+        allow get: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'message', 'severity', 'symbol',
+                           'createdAtMillis', 'read', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'message', 'severity', 'symbol',
+                           'createdAtMillis', 'read', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAlertNotification(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(alertId) &&
+                         isValidAlertNotification(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(alertId);
+      }
+    }
+  }
+}

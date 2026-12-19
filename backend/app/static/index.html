@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantPulse — Multi-Market AI Trading & Signal Terminal</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">QP</div>
+      <div>
+        <h1>QuantPulse Web Terminal</h1>
+        <small>Multi-Market AI Analysis, Smart Money Concepts &amp; Signal Quality Filter</small>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <span class="pill signal-only">SIGNAL GENERATION ONLY • NO AUTO-TRADING</span>
+      <span id="wsStatus" class="pill">WS: Connecting</span>
+      <select id="assetSelect" aria-label="Select Asset"></select>
+      <select id="tfSelect" aria-label="Select Timeframe">
+        <option value="1m">1m</option>
+        <option value="5m">5m</option>
+        <option value="15m">15m</option>
+        <option value="30m">30m</option>
+        <option value="1h" selected>1H</option>
+        <option value="4h">4H</option>
+        <option value="1d">1D</option>
+        <option value="1w">1W</option>
+      </select>
+      <button id="refreshBtn" class="primary">Analyze Market</button>
+    </div>
+  </header>
+
+  <nav class="nav-tabs" role="tablist">
+    <button class="nav-tab active" data-tab="terminal">Dashboard &amp; Chart</button>
+    <button class="nav-tab" data-tab="scanner">Market Scanner</button>
+    <button class="nav-tab" data-tab="models">Model Validation</button>
+    <button class="nav-tab" data-tab="backtest">Backtester</button>
+    <button class="nav-tab" data-tab="risk">Risk Calculator</button>
+    <button class="nav-tab" data-tab="history">Signal History &amp; News</button>
+  </nav>
+
+  <main class="container">
+    <div id="ntzBanner" class="banner-ntz"></div>
+
+    <!-- TAB 1: DASHBOARD & CHART -->
+    <section id="tab-terminal" class="tab-panel active">
+      <div class="kpi-row" id="summaryKpis"></div>
+
+      <div class="grid-main">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" id="chartTitle">Price Action &amp; Institutional Overlays</h2>
+            <span id="feedBadge" class="badge info">Feed: --</span>
+          </div>
+          <div class="chip-bar" id="overlayChips">
+            <button class="chip on" data-overlay="ema">EMA 20/50/200</button>
+            <button class="chip on" data-overlay="vwap">VWAP &amp; BB</button>
+            <button class="chip on" data-overlay="ob">Order Blocks</button>
+            <button class="chip on" data-overlay="fvg">FVG &amp; Liquidity</button>
+            <button class="chip on" data-overlay="ntz">No-Trading Zone</button>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="priceChart"></canvas>
+          </div>
+          <div style="margin-top: 14px;">
+            <div class="card-header">
+              <h3 class="card-title">3 Institutional Trading Sessions (UTC)</h3>
+              <span class="muted" style="font-size: 12px;" id="utcClock">--:-- UTC</span>
+            </div>
+            <div class="grid-3" id="sessionsGrid"></div>
+          </div>
+        </div>
+
+        <div class="list-stack" style="gap: 14px;">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">AI Signal Center</h2>
+              <span id="signalBadge" class="badge hold">HOLD</span>
+            </div>
+            <div class="kpi-row" id="signalLevels"></div>
+            <p id="signalRationale" class="muted" style="font-size: 12.5px; margin: 6px 0 12px;"></p>
+            <h3 class="card-title" style="font-size: 12.5px; margin-bottom: 8px;">7-Gate Signal Quality Filter</h3>
+            <div class="gate-list" id="qualityGates"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">SMC Telemetry (OB / FVG / Liquidity)</h2>
+            </div>
+            <div class="list-stack" id="smcSummary"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">ML &amp; Deep Learning Votes</h2>
+            </div>
+            <div class="gate-list" id="modelVotes"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 16px;">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Multi-Timeframe Alignment &amp; Technicals</h2>
+          </div>
+          <div id="mtfGrid" class="chip-bar"></div>
+          <div id="indicatorGrid" class="kpi-row"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Live Trading News (Yahoo Finance RSS)</h2>
+            <span class="muted" style="font-size: 11px;" id="newsTickerLabel">--</span>
+          </div>
+          <div class="list-stack" id="newsFeedDashboard"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MARKET SCANNER -->
+    <section id="tab-scanner" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Multi-Market AI Scanner</h2>
+          <button id="runScannerBtn" class="primary">Scan All Markets</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset</th>
+                <th>Market</th>
+                <th>Action</th>
+                <th>Entry</th>
+                <th>Stop Loss</th>
+                <th>Take Profit</th>
+                <th>Calibrated Conf.</th>
+                <th>Regime / NTZ</th>
+              </tr>
+            </thead>
+            <tbody id="scannerBody">
+              <tr><td colspan="8" class="muted">Click "Scan All Markets" to analyze Forex, Crypto, Stocks, Metals, and Indices.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL VALIDATION -->
+    <section id="tab-models" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Walk-Forward Validation, Calibration &amp; Drift Monitor</h2>
+          <button id="runPerfBtn" class="primary">Evaluate Current Asset</button>
+        </div>
+        <div id="perfKpis" class="kpi-row"></div>
+        <div class="grid-2">
+          <div>
+            <h3 class="card-title" style="margin-bottom: 8px;">Feature Importance</h3>
+            <div id="featureImportance" class="gate-list"></div>
+          </div>
+          <div>
+            <h3 class="card-title" style="margin-bottom: 8px;">Probability Calibration Curve</h3>
+            <div id="calibrationBins" class="gate-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BACKTESTER -->
+    <section id="tab-backtest" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Realistic Out-of-Sample Backtesting Engine</h2>
+          <button id="runBacktestBtn" class="primary">Run Out-of-Sample Backtest</button>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="btCapital">Initial Capital ($)</label><input id="btCapital" type="number" value="10000" /></div>
+          <div class="field"><label for="btRisk">Risk / Trade (%)</label><input id="btRisk" type="number" step="0.1" value="1.0" /></div>
+          <div class="field"><label for="btSpread">Spread (bps)</label><input id="btSpread" type="number" step="0.5" value="2.0" /></div>
+          <div class="field"><label for="btComm">Commission (bps)</label><input id="btComm" type="number" step="0.5" value="4.0" /></div>
+          <div class="field"><label for="btSlip">Slippage (bps)</label><input id="btSlip" type="number" step="0.5" value="1.5" /></div>
+          <div class="field"><label for="btRr">Take Profit R:R</label><input id="btRr" type="number" step="0.1" value="2.0" /></div>
+        </div>
+        <div id="btKpis" class="kpi-row"></div>
+        <p id="btNote" class="muted"></p>
+      </div>
+    </section>
+
+    <!-- TAB 5: RISK CALCULATOR -->
+    <section id="tab-risk" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">ATR Stop-Loss &amp; Position-Size Calculator</h2>
+          <button id="calcRiskBtn" class="primary">Calculate Risk Plan</button>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label for="rkBalance">Account Balance ($)</label><input id="rkBalance" type="number" value="10000" /></div>
+          <div class="field"><label for="rkPct">Risk per Trade (%)</label><input id="rkPct" type="number" step="0.1" value="1.0" /></div>
+          <div class="field"><label for="rkMaxDaily">Max Daily Risk (%)</label><input id="rkMaxDaily" type="number" step="0.5" value="3.0" /></div>
+          <div class="field"><label for="rkMaxDd">Max Drawdown (%)</label><input id="rkMaxDd" type="number" step="0.5" value="10.0" /></div>
+          <div class="field"><label for="rkEntry">Entry Price</label><input id="rkEntry" type="number" step="any" value="100" /></div>
+          <div class="field"><label for="rkAtr">ATR (14)</label><input id="rkAtr" type="number" step="any" value="1.5" /></div>
+          <div class="field"><label for="rkRr">Target R:R</label><input id="rkRr" type="number" step="0.1" value="2.0" /></div>
+          <div class="field">
+            <label for="rkDir">Direction</label>
+            <select id="rkDir"><option value="BUY">BUY</option><option value="SELL">SELL</option></select>
+          </div>
+        </div>
+        <div id="rkKpis" class="kpi-row"></div>
+        <div id="rkWarnings" class="list-stack"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: HISTORY & NEWS -->
+    <section id="tab-history" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Signal Audit History</h2>
+            <button id="refreshHistoryBtn">Refresh</button>
+          </div>
+          <div class="list-stack" id="historyList"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Market Headlines</h2>
+          </div>
+          <div class="list-stack" id="newsFeedFull"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="disclaimer">
+      <strong>Risk Notice:</strong> QuantPulse is an analytical signal-generation platform only. It never automatically executes trades, never guarantees profits, and returns <strong>HOLD</strong> whenever data freshness, volatility, no-trading-zone, or walk-forward validation checks fail.
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

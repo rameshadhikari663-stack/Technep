@@ -1,0 +1,397 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile stored strictly under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID matching document path."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional Google account display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional Google account email (strictly owner-only PII)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on create/update."
+        }
+      },
+      "required": ["userId", "createdAt", "updatedAt"]
+    },
+    "UserSettingsDoc": {
+      "title": "UserSettingsDoc",
+      "description": "Synchronized QuantPulse trading thresholds, news filters, and session windows.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "backendUrl": {
+          "type": "string",
+          "description": "Optional Python FastAPI backend URL."
+        },
+        "preferPythonBackend": {
+          "type": "boolean",
+          "description": "Prefer Python FastAPI backend when reachable."
+        },
+        "accountBalance": {
+          "type": "number",
+          "description": "Risk calculator account balance in USD."
+        },
+        "riskPerTradePct": {
+          "type": "number",
+          "description": "Default risk per trade percentage."
+        },
+        "maxDailyRiskPct": {
+          "type": "number",
+          "description": "Maximum daily risk percentage."
+        },
+        "maxDrawdownPct": {
+          "type": "number",
+          "description": "Maximum account drawdown percentage."
+        },
+        "minRiskRewardRatio": {
+          "type": "number",
+          "description": "Minimum acceptable risk-to-reward ratio."
+        },
+        "minIndicatorAgreement": {
+          "type": "integer",
+          "description": "Minimum indicator consensus count."
+        },
+        "maxStalenessSeconds": {
+          "type": "integer",
+          "description": "Maximum candle staleness age in seconds."
+        },
+        "requireMtfConfirmation": {
+          "type": "boolean",
+          "description": "Require higher-timeframe confirmation before signals."
+        },
+        "notificationsEnabled": {
+          "type": "boolean",
+          "description": "Enable signal and news alerts."
+        },
+        "preNewsRestrictionMinutes": {
+          "type": "integer",
+          "description": "Minutes before high-impact news to block entries."
+        },
+        "postNewsRestrictionMinutes": {
+          "type": "integer",
+          "description": "Minutes after high-impact news to block entries."
+        },
+        "asianStartUtcHour": {
+          "type": "integer",
+          "description": "Asian session UTC start hour (0-23)."
+        },
+        "asianEndUtcHour": {
+          "type": "integer",
+          "description": "Asian session UTC end hour (0-23)."
+        },
+        "londonStartUtcHour": {
+          "type": "integer",
+          "description": "London session UTC start hour (0-23)."
+        },
+        "londonEndUtcHour": {
+          "type": "integer",
+          "description": "London session UTC end hour (0-23)."
+        },
+        "nyStartUtcHour": {
+          "type": "integer",
+          "description": "New York session UTC start hour (0-23)."
+        },
+        "nyEndUtcHour": {
+          "type": "integer",
+          "description": "New York session UTC end hour (0-23)."
+        },
+        "pivotLength": {
+          "type": "integer",
+          "description": "Price Action pivot length (2-50)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "backendUrl",
+        "preferPythonBackend",
+        "accountBalance",
+        "riskPerTradePct",
+        "maxDailyRiskPct",
+        "maxDrawdownPct",
+        "minRiskRewardRatio",
+        "minIndicatorAgreement",
+        "maxStalenessSeconds",
+        "requireMtfConfirmation",
+        "notificationsEnabled",
+        "preNewsRestrictionMinutes",
+        "postNewsRestrictionMinutes",
+        "asianStartUtcHour",
+        "asianEndUtcHour",
+        "londonStartUtcHour",
+        "londonEndUtcHour",
+        "nyStartUtcHour",
+        "nyEndUtcHour",
+        "pivotLength",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WatchlistItemDoc": {
+      "title": "WatchlistItemDoc",
+      "description": "Tracked market symbol in the user's cloud watchlist.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Canonical ticker symbol (e.g., BTC-USD, EURUSD=X, ^GSPC)."
+        },
+        "addedAtMillis": {
+          "type": "integer",
+          "description": "Client epoch ms preserving watchlist ordering."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "symbol", "addedAtMillis", "createdAt", "updatedAt"]
+    },
+    "SignalRecordDoc": {
+      "title": "SignalRecordDoc",
+      "description": "Generated ICT/SMC or quantitative trading signal synced to Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Instrument ticker symbol."
+        },
+        "assetName": {
+          "type": "string",
+          "description": "Display name of the instrument."
+        },
+        "marketType": {
+          "type": "string",
+          "description": "Market category (CRYPTO, FOREX, STOCKS, etc.)."
+        },
+        "action": {
+          "type": "string",
+          "enum": ["BUY", "SELL", "HOLD"],
+          "description": "Signal direction."
+        },
+        "timeframe": {
+          "type": "string",
+          "description": "Timeframe code (e.g., 15m, 1h, 4h)."
+        },
+        "entryPrice": {
+          "type": "number",
+          "description": "Reference entry price."
+        },
+        "stopLoss": {
+          "type": "number",
+          "description": "Reference stop-loss price."
+        },
+        "takeProfit": {
+          "type": "number",
+          "description": "Reference take-profit price."
+        },
+        "riskRewardRatio": {
+          "type": "number",
+          "description": "Calculated risk-to-reward ratio."
+        },
+        "calibratedConfidence": {
+          "type": "number",
+          "description": "Calibrated confidence score from 0.0 to 1.0."
+        },
+        "rawEnsembleScore": {
+          "type": "number",
+          "description": "Raw ensemble score."
+        },
+        "trendDirection": {
+          "type": "string",
+          "description": "Trend bias string."
+        },
+        "regime": {
+          "type": "string",
+          "description": "Detected market regime."
+        },
+        "supportingIndicatorsSummary": {
+          "type": "string",
+          "description": "Compact summary of supporting indicators."
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Explanation rationale for the signal."
+        },
+        "engineOrigin": {
+          "type": "string",
+          "description": "Analysis engine origin identifier."
+        },
+        "dataStatus": {
+          "type": "string",
+          "description": "Market feed quality status."
+        },
+        "generatedAtMillis": {
+          "type": "integer",
+          "description": "Signal generation timestamp in epoch ms."
+        },
+        "expiresAtMillis": {
+          "type": "integer",
+          "description": "Signal expiration timestamp in epoch ms."
+        },
+        "outcomeStatus": {
+          "type": "string",
+          "enum": ["OPEN", "HIT_TP", "HIT_SL", "INVALIDATED", "EXPIRED", "WIN", "LOSS", "BREAKEVEN"],
+          "description": "User-updated or tracked signal outcome."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "symbol",
+        "assetName",
+        "marketType",
+        "action",
+        "timeframe",
+        "entryPrice",
+        "stopLoss",
+        "takeProfit",
+        "riskRewardRatio",
+        "calibratedConfidence",
+        "rawEnsembleScore",
+        "trendDirection",
+        "regime",
+        "supportingIndicatorsSummary",
+        "rationale",
+        "engineOrigin",
+        "dataStatus",
+        "generatedAtMillis",
+        "expiresAtMillis",
+        "outcomeStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AlertNotificationDoc": {
+      "title": "AlertNotificationDoc",
+      "description": "Signal and risk alert notification synced per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Alert headline."
+        },
+        "message": {
+          "type": "string",
+          "description": "Alert body text."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["INFO", "SIGNAL", "WARNING", "EMERGENCY"],
+          "description": "Alert severity level."
+        },
+        "symbol": {
+          "type": "string",
+          "description": "Related instrument symbol."
+        },
+        "createdAtMillis": {
+          "type": "integer",
+          "description": "Client creation epoch ms for ordering."
+        },
+        "read": {
+          "type": "boolean",
+          "description": "Read status flag (named 'read' to avoid Kotlin is-prefix mismatch)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "message",
+        "severity",
+        "symbol",
+        "createdAtMillis",
+        "read",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only authenticated user profile document."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettingsDoc" },
+      "description": "Owner-only synced terminal preferences document ('preferences')."
+    },
+    "/users/{userId}/watchlist/{symbolDocId}": {
+      "schema": { "$ref": "#/entities/WatchlistItemDoc" },
+      "description": "Owner-only synced watchlist symbols."
+    },
+    "/users/{userId}/signals/{signalId}": {
+      "schema": { "$ref": "#/entities/SignalRecordDoc" },
+      "description": "Owner-only synced signal history records."
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertNotificationDoc" },
+      "description": "Owner-only synced signal and risk alert notifications."
+    }
+  }
+}

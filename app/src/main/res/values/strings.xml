@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">QuantPulse</string>
+    <string name="disclaimer_signals_only">Signal Generation Only — Never Auto-Executes Trades</string>
+    <string name="disclaimer_risk">Quantitative analysis is informational only. Past performance does not guarantee future results. Never risk capital you cannot afford to lose.</string>
+    <string name="disclaimer_ict_interpretation">Order Blocks, Fair Value Gaps, and Liquidity Sweeps are price-action interpretations, not verified institutional trading activity.</string>
+    <string name="error_network_hold">Market feed unavailable or stale — Signal Quality Filter returned HOLD.</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_watchlist">Watchlist</string>
+    <string name="nav_signals">Signals</string>
+    <string name="nav_charts">Charts</string>
+    <string name="nav_more">Terminal</string>
+</resources>
